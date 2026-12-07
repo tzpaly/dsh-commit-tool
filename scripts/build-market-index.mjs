@@ -2,26 +2,30 @@
 /**
  * Generate the format-1 DSH plugin market index for this package.
  *
- * Reads the package identity from package.json, the display copy from the
- * exported locale files, and the publish time from the npm registry (or an
- * explicit `--published-at`). Output is `market/index.json`, which can be
- * hosted as a static file and added to DSH under Discover.
+ * Two sources are supported:
+ *   --source npm  (default)  `name@version` from the registry; publish time from npm.
+ *   --source git             a pinned commit of this repository; publish time from the commit.
+ *
+ * The Git source exists so Discover can install before a first npm release; the
+ * npm source is the normal mode once the package is published. Display copy comes
+ * from locale/en.json and locale/zh.json, and the icon always points at the exact
+ * source that is installable (jsDelivr for npm, jsDelivr gh for a commit).
  *
  * Usage:
  *   node scripts/build-market-index.mjs
+ *   node scripts/build-market-index.mjs --source git --commit <40-hex-sha>
  *   node scripts/build-market-index.mjs --published-at 2026-12-07T00:00:00Z
- *   node scripts/build-market-index.mjs --out market/index.json --icon-base https://cdn.jsdelivr.net/npm
- *
- * Without a registry reachable and without `--published-at`, the script stops
- * instead of guessing a timestamp: a wrong publishTimestamp sorts the entry
- * incorrectly in Discover.
+ *   node scripts/build-market-index.mjs --out market/index.json --icon https://example.com/icon.svg
  */
 
+import { execFileSync } from 'node:child_process'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const NPM_CDN = 'https://cdn.jsdelivr.net/npm'
+const GH_CDN = 'https://cdn.jsdelivr.net/gh'
 
 /** Read and parse one JSON file relative to the repository root. */
 async function readJson(relativePath) {
@@ -30,7 +34,7 @@ async function readJson(relativePath) {
 
 /** Parse `--name value` and `--name=value` flags. */
 function parseArgs(argv) {
-  const options = { out: 'market/index.json', iconBase: 'https://cdn.jsdelivr.net/npm', registry: 'https://registry.npmjs.org' }
+  const options = { out: 'market/index.json', source: 'npm', registry: 'https://registry.npmjs.org' }
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
     if (!token.startsWith('--')) throw new Error(`unknown argument: ${token}`)
@@ -48,6 +52,11 @@ function unixSeconds(iso) {
   const milliseconds = Date.parse(iso)
   if (Number.isNaN(milliseconds)) throw new Error(`--published-at is not an ISO timestamp: ${iso}`)
   return Math.floor(milliseconds / 1000)
+}
+
+/** Run git in the repository root and trim the output. */
+function git(...args) {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 }
 
 /** Ask the registry for the publish time of one exact version. */
@@ -78,21 +87,42 @@ function repositoryUrl(repository) {
   return raw.replace(/^git\+/, '').replace(/\.git$/, '')
 }
 
+/** Owner and repository name of an https GitHub URL. */
+function repositoryPath(url) {
+  const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+)$/.exec(url)
+  if (match === null) throw new Error(`expected an https://github.com/<owner>/<repo> URL, got ${url}`)
+  return { owner: match[1], repository: match[2] }
+}
+
 const options = parseArgs(process.argv.slice(2))
 const manifest = await readJson('package.json')
 const locales = { en: await readJson('locale/en.json'), zh: await readJson('locale/zh.json') }
+const repository = repositoryUrl(manifest.repository)
 
-const publishTimestamp = options.publishedAt === undefined
-  ? await registryPublishSeconds(options.registry, manifest.name, manifest.version)
-  : unixSeconds(options.publishedAt)
-
-const version = {
-  version: manifest.version,
-  publishTimestamp,
-  source: { type: 'npm' },
-  engines: { dsh: manifest.engines?.dsh ?? '' },
+if (manifest.engines?.dsh === undefined || manifest.engines.dsh.trim() === '') {
+  throw new Error('package.json needs engines.dsh: the market compatibility check reads it')
 }
-if (version.engines.dsh === '') throw new Error('package.json needs engines.dsh: the market compatibility check reads it')
+
+const source = options.source === 'npm'
+  ? { type: 'npm' }
+  : options.source === 'git'
+    ? { type: 'git', url: repository, commit: (options.commit ?? git('rev-parse', 'HEAD')).toLowerCase() }
+    : (() => { throw new Error(`--source must be npm or git, got ${options.source}`) })()
+
+if (source.type === 'git' && !/^[0-9a-f]{40}$/u.test(source.commit)) {
+  throw new Error(`--commit must be a full 40-hex-digit sha, got ${source.commit}`)
+}
+
+const publishTimestamp = options.publishedAt !== undefined
+  ? unixSeconds(options.publishedAt)
+  : source.type === 'npm'
+    ? await registryPublishSeconds(options.registry, manifest.name, manifest.version)
+    : Number(git('log', '-1', '--format=%ct', source.commit))
+
+const { owner, repository: repoName } = repositoryPath(repository)
+const icon = options.icon ?? (source.type === 'npm'
+  ? `${NPM_CDN}/${manifest.name}@${manifest.version}/icon.svg`
+  : `${GH_CDN}/${owner}/${repoName}@${source.commit}/icon.svg`)
 
 const index = {
   format: 1,
@@ -105,12 +135,19 @@ const index = {
       name: manifest.name,
       title: localized(locales, 'title', manifest.name),
       description: localized(locales, 'description', manifest.description),
-      icon: `${options.iconBase.replace(/\/$/, '')}/${manifest.name}@${manifest.version}/icon.svg`,
+      icon,
       author: typeof manifest.author === 'string' ? manifest.author : undefined,
       homepage: manifest.homepage,
-      repository: { url: repositoryUrl(manifest.repository) },
+      repository: { url: repository },
       metadata: { category: 'dev', keywords: manifest.keywords ?? [] },
-      versions: [version],
+      versions: [
+        {
+          version: manifest.version,
+          publishTimestamp,
+          source,
+          engines: { dsh: manifest.engines.dsh },
+        },
+      ],
     },
   ],
 }
@@ -118,4 +155,5 @@ const index = {
 const output = join(root, options.out)
 await mkdir(dirname(output), { recursive: true })
 await writeFile(output, `${JSON.stringify(index, null, 2)}\n`, 'utf8')
-console.log(`wrote ${options.out} (${manifest.name}@${manifest.version}, publishTimestamp=${publishTimestamp})`)
+const target = source.type === 'npm' ? `${manifest.name}@${manifest.version}` : `${source.url}#${source.commit}`
+console.log(`wrote ${options.out} (${target}, publishTimestamp=${publishTimestamp})`)
