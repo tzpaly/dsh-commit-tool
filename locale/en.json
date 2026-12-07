@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Git commit message",
+    "description": "Adds /commit to the slash menu and generates the message text only, without running git commit. The default range is the staged change; --all covers every uncommitted change (staged, unstaged and untracked), and --scope apps/web limits the summary to one module of a monorepo, with the commit scope taken from that path. --ask switches to a guided flow that confirms the type, the scope and optional notes before writing the message, --fix selects the defect-oriented template, and /commit help prints usage. Titles use the English imperative style, a type is always followed by an English colon and one space, and only English punctuation separates fields. Each run adds one agent turn.",
+    "detail": "docs/DETAIL.md"
+  }
+}

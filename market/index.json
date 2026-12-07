@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-commit-tool plugins",
+    "zh": "dsh-commit-tool 插件"
+  },
+  "metadata": {
+    "categories": {
+      "dev": {
+        "title": {
+          "en": "Developer tools",
+          "zh": "开发工具"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-commit-tool",
+      "title": {
+        "en": "Git commit message",
+        "zh": "Git 提交信息"
+      },
+      "description": {
+        "en": "Adds /commit to the slash menu and generates the message text only, without running git commit. The default range is the staged change; --all covers every uncommitted change (staged, unstaged and untracked), and --scope apps/web limits the summary to one module of a monorepo, with the commit scope taken from that path. --ask switches to a guided flow that confirms the type, the scope and optional notes before writing the message, --fix selects the defect-oriented template, and /commit help prints usage. Titles use the English imperative style, a type is always followed by an English colon and one space, and only English punctuation separates fields. Each run adds one agent turn.",
+        "zh": "在 / 菜单中加入 /commit, 只生成提交信息文本, 不会执行 git commit. 默认只统计暂存区改动, 加 --all 统计全部未提交改动 (已暂存, 未暂存与未跟踪文件); 加 --scope apps/web 只统计某个模块下的改动, 适合 Monorepo 单模块提交, 此时 scope 取该路径最后一段; 加 --ask 进入引导式生成, 先逐个确认 type, scope 与补充说明再输出; 加 --fix 使用缺陷修复模板; /commit help 查看用法. 标题为英文祈使句, type 后必须是英文冒号加空格, 分隔符号一律使用英文符号. 每次调用会增加一轮 Agent 请求."
+      },
+      "icon": "https://cdn.jsdelivr.net/npm/dsh-commit-tool@0.1.0/icon.svg",
+      "author": "tzpaly",
+      "homepage": "https://github.com/tzpaly/dsh-commit-tool",
+      "repository": {
+        "url": "https://github.com/tzpaly/dsh-commit-tool"
+      },
+      "metadata": {
+        "category": "dev",
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "dsh-bundle",
+          "git",
+          "commit",
+          "conventional-commits",
+          "slash-command"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796601600,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# dsh-commit-tool bundle patch: one Host row that registers the `/commit` command.
+- insert:
+    - id: commit-tool
+      name: 'dsh-commit-tool'
+      config:
+        defaultMode: staged

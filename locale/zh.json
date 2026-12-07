@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Git 提交信息",
+    "description": "在 / 菜单中加入 /commit, 只生成提交信息文本, 不会执行 git commit. 默认只统计暂存区改动, 加 --all 统计全部未提交改动 (已暂存, 未暂存与未跟踪文件); 加 --scope apps/web 只统计某个模块下的改动, 适合 Monorepo 单模块提交, 此时 scope 取该路径最后一段; 加 --ask 进入引导式生成, 先逐个确认 type, scope 与补充说明再输出; 加 --fix 使用缺陷修复模板; /commit help 查看用法. 标题为英文祈使句, type 后必须是英文冒号加空格, 分隔符号一律使用英文符号. 每次调用会增加一轮 Agent 请求.",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

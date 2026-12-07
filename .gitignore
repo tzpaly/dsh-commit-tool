@@ -1,0 +1,4 @@
+﻿node_modules/
+installer/obj/
+*.log
+.DS_Store

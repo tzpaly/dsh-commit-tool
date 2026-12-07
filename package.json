@@ -1,0 +1,54 @@
+{
+  "name": "dsh-commit-tool",
+  "version": "0.1.0",
+  "description": "Generate Conventional Commits messages from the DSH slash menu: /commit with staged or all changes, monorepo scope and a guided question flow.",
+  "type": "module",
+  "license": "MIT",
+  "author": "tzpaly",
+  "homepage": "https://github.com/tzpaly/dsh-commit-tool",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tzpaly/dsh-commit-tool.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tzpaly/dsh-commit-tool/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "git",
+    "commit",
+    "conventional-commits",
+    "slash-command"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
